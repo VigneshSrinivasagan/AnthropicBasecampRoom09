@@ -131,14 +131,22 @@ def build_tools() -> List[Dict[str, Any]]:                 # ✏️ Build 1, ste
                 "type": "object",
                 "properties": {
                     "flight_no": {"type": "string"},
-                    "date": {"type": "string", "description": "MM/DD/YYYY"},
+                    "date": {"type": "string", "description": "Local flight date in ISO format YYYY-MM-DD, e.g. 2025-05-08. Not MM/DD/YYYY."},
                 },
                 "required": ["flight_no", "date"],
             },
         },
         {
             "name": "search_alternatives",
-            "description": "search",
+            "description": (
+                "Find rebooking options for the customer's disrupted segment. Use it when "
+                "the flight is cancelled, diverted or badly delayed and the customer needs "
+                "another way to get there, after lookup_booking has identified the segment. "
+                "Only the pnr is needed; the route, date, cabin and party size come from the "
+                "booking. Returns ranked nonstop options, each with an option_id, flights, "
+                "times and seats left, plus any options excluded and why. Pass a chosen "
+                "option_id on to hold_seat or check_policy. Does not book anything."
+            ),
             "input_schema": {
                 "type": "object",
                 "properties": {"pnr": {"type": "string"}},
