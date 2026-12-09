@@ -17,8 +17,33 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
 
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
-EXTRA_TOOLS: List[Dict[str, Any]] = []   # ✏️ Build 2, step 2.1: schemas for the tools you add
-LOCAL_TOOLS: Dict[str, Any] = {}         # ✏️ Build 2, step 2.1: the functions behind them
+EXTRA_TOOLS: List[Dict[str, Any]] = [   # ✏️ Build 2, step 2.1: schemas for the tools you add
+    {
+        "name": "next_available_day",
+        "description": (
+            "Find the earliest date on which a Larkspur flight between two airports still has "
+            "an open seat. Use it when the customer asks WHEN they can fly (the soonest day, "
+            "which day, how long they are stuck), a question about dates that "
+            "search_alternatives cannot answer because it only ranks specific itineraries. "
+            "Call it after lookup_booking and get_flight_status, so origin, destination and "
+            "the disrupted date come from the booking, never from a guess. Returns the "
+            "earliest date with a seat in that cabin, or says none exists in the schedule."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "origin": {"type": "string", "description": "Origin airport code of the disrupted segment, e.g. DEN"},
+                "dest": {"type": "string", "description": "Destination airport code of the disrupted segment, e.g. AUS"},
+                "date": {"type": "string", "description": "The disrupted segment's local date, YYYY-MM-DD, from the booking. The search runs forward from it."},
+                "cabin": {"type": "string", "description": "Cabin: Y (main) or J. Defaults to Y"},
+            },
+            "required": ["origin", "dest", "date"],
+        },
+    },
+]
+LOCAL_TOOLS: Dict[str, Any] = {          # ✏️ Build 2, step 2.1: the functions behind them
+    "next_available_day": next_available_day,
+}
 # next_available_day moved to the MCP server at 2.2: one name, one owner.
 
 
@@ -82,7 +107,7 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
 def tool_list() -> List[Dict[str, Any]]:                   # ✏️ Build 2, step 2.2
     """Given. Exactly what Claude is offered on every turn; run.py --show-tools
     prints this list."""
-    return build_tools() + EXTRA_TOOLS + mcp_client.tools()
+    return build_tools() + EXTRA_TOOLS  # rewound to 2.1: MCP tools off until gate 2.1 is saved
 
 
 # ──────────────────────────────────────────────────────────────────────────────
