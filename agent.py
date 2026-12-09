@@ -51,8 +51,7 @@ def tool_results(response) -> List[Dict[str, Any]]:
         })
     return results
 
-
-def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏️ Build 1, step 1.2
+def run_agent(pnr: str, last_name: str, message: str) -> str:
     """Run the tool loop until Claude stops asking for tools. Return its final text."""
     client, tracer = new_session()
     tools = tool_list()
@@ -65,19 +64,32 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
         thinking={"type": "adaptive"}, tools=tools, messages=messages,
     )
 
-    answer = ""
     turns = 1
-    while response.stop_reason == "tool_use" and turns < MAX_TOOL_CALLS:
-        messages.append({"role": "assistant", "content": text_of(response)})
-        messages.append({"role": "user", "content": tool_results(response)})
-        answer = text_of(response)
+
+    while response.stop_reason == "tool_use":
+        # Echo Claude's whole turn back (thinking + text + tool_use blocks), not just its text.
+        messages.append({"role": "assistant", "content": response.content})
+
+        # Every tool_use gets a tool_result, in one user message.
+        content = tool_results(response)
+
+        # At the cap, still answer the tool calls, but tell Claude to hand off to a human.
+        if turns >= MAX_TOOL_CALLS - 1:
+            content.append({
+                "type": "text",
+                "text": (f"Tool call limit reached for PNR {pnr}. Do not call more tools. "
+                         "Write a short handoff for a human agent: what you found, "
+                         "what is still unresolved, and queue: support."),
+            })
+        messages.append({"role": "user", "content": content})
+
         response = client.messages.create(
             model=MODEL, max_tokens=4096, system=runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
             thinking={"type": "adaptive"}, tools=tools, messages=messages,
         )
         turns += 1
 
-    return answer
+    return text_of(response)
 
 
 def tool_list() -> List[Dict[str, Any]]:                   # ✏️ Build 2, step 2.2
