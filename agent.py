@@ -65,19 +65,17 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
         thinking={"type": "adaptive"}, tools=tools, messages=messages,
     )
 
-    answer = ""
     turns = 1
     while response.stop_reason == "tool_use" and turns < MAX_TOOL_CALLS:
-        messages.append({"role": "assistant", "content": text_of(response)})
+        messages.append({"role": "assistant", "content": response.content})
         messages.append({"role": "user", "content": tool_results(response)})
-        answer = text_of(response)
         response = client.messages.create(
             model=MODEL, max_tokens=4096, system=runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
             thinking={"type": "adaptive"}, tools=tools, messages=messages,
         )
         turns += 1
 
-    return answer
+    return text_of(response)
 
 
 def tool_list() -> List[Dict[str, Any]]:                   # ✏️ Build 2, step 2.2
@@ -119,17 +117,28 @@ def build_tools() -> List[Dict[str, Any]]:                 # ✏️ Build 1, ste
                 "type": "object",
                 "properties": {
                     "flight_no": {"type": "string"},
-                    "date": {"type": "string", "description": "MM/DD/YYYY"},
+                    "date": {"type": "string", "description": "Local flight date in ISO format YYYY-MM-DD, e.g. 2025-05-08"},
                 },
                 "required": ["flight_no", "date"],
             },
         },
         {
             "name": "search_alternatives",
-            "description": "search",
+            "description": (
+                "Find rebooking options for the customer's disrupted segment on this "
+                "booking: nonstop and connecting Larkspur flights with date, departure and "
+                "arrival times, cabin, seats left, fare difference, and an option_id for "
+                "each. Call it once the flight is known to be cancelled, diverted, or "
+                "significantly delayed and the customer needs another flight. The origin, "
+                "destination, date, cabin and passenger count come from the booking, so "
+                "you only pass the PNR. Pass an option_id from this result to hold_seat or "
+                "check_policy; never invent one."
+            ),
             "input_schema": {
                 "type": "object",
-                "properties": {"pnr": {"type": "string"}},
+                "properties": {
+                    "pnr": {"type": "string", "description": "6-character confirmation code, e.g. K7PQ2M"},
+                },
                 "required": ["pnr"],
             },
         },
@@ -147,12 +156,27 @@ def build_tools() -> List[Dict[str, Any]]:                 # ✏️ Build 1, ste
             "input_schema": {
                 "type": "object",
                 "properties": {
-                    "pnr": {"type": "string"},
-                    "cause_code": {"type": "string", "enum": ["WX", "ATC", "MX", "CREW", "SEC"]},
-                    "delay_minutes": {"type": "integer"},
-                    "status": {"type": "string", "enum": ["ON_TIME", "DELAYED", "CANCELLED", "DIVERTED"]},
-                    "wait_minutes_for_alternative": {"type": "integer"},
-                    "chosen_option_id": {"type": "string"},
+                    "pnr": {"type": "string", "description": "6-character confirmation code"},
+                    "cause_code": {
+                        "type": "string", "enum": ["WX", "ATC", "MX", "CREW", "SEC"],
+                        "description": "Cause reported by get_flight_status: WX weather, ATC air traffic control, MX maintenance, CREW crew, SEC security.",
+                    },
+                    "delay_minutes": {
+                        "type": "integer",
+                        "description": "Delay in minutes exactly as get_flight_status reported it. Use 0 only for a cancelled flight or an on-time flight that has no delay figure; never guess.",
+                    },
+                    "status": {
+                        "type": "string", "enum": ["ON_TIME", "DELAYED", "CANCELLED", "DIVERTED"],
+                        "description": "Flight status exactly as get_flight_status reported it.",
+                    },
+                    "wait_minutes_for_alternative": {
+                        "type": "integer",
+                        "description": "Optional. Minutes the customer will wait for the alternative flight, from the departure times in search_alternatives. Drives meal and hotel eligibility, so pass it once you have options.",
+                    },
+                    "chosen_option_id": {
+                        "type": "string",
+                        "description": "Optional. The option_id from search_alternatives the customer picked. Used to work out whether the trip becomes an overnight.",
+                    },
                 },
                 "required": ["pnr", "cause_code", "delay_minutes", "status"],
             },
