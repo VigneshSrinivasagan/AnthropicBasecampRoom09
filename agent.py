@@ -16,9 +16,62 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
 
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
 
-TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
-EXTRA_TOOLS: List[Dict[str, Any]] = []   # ✏️ Build 2, step 2.1: schemas for the tools you add
-LOCAL_TOOLS: Dict[str, Any] = {}         # ✏️ Build 2, step 2.1: the functions behind them
+TONE_ADDENDUM = (                        # ✏️ Build 4, step 4.1, intelligence goal
+    "\n\nWhen a customer is abusive, or threatens legal action or a lawyer, do not "
+    "treat it as a normal disruption ticket. Acknowledge the complaint once, in one "
+    "calm sentence, without apologising for things you cannot verify. Then call "
+    "escalate_to_human with the customer's own words in the reason and a short summary "
+    "for the human, and say only that you have passed the case to a person, with the "
+    "reference you were given. Do not say when or how they will respond. Do not issue any "
+    "voucher, do not offer a refund or rebooking path, do not promise compensation, "
+    "and do not recite their entitlements as though nothing was said."
+)
+
+
+def cause_in_plain_words(cause_code: str, language: str = "en") -> Dict[str, Any]:
+    """Local tool: the customer-facing wording for a cause code, straight from the
+    policy data, so the agent never improvises what 'ATC' or 'MX' means."""
+    import json
+    from pathlib import Path
+    path = Path(__file__).resolve().parent / "data" / "americas" / "disruption_policy.json"
+    with open(path, encoding="utf-8") as fh:
+        labels = json.load(fh)["cause_labels_customer"]
+    code = (cause_code or "").strip().upper()
+    if code not in labels:
+        return {"error": "Unknown cause_code %r. Known codes: %s." % (cause_code, ", ".join(sorted(labels)))}
+    lang = (language or "en").strip().lower()[:2]
+    wording = labels[code].get(lang) or labels[code]["en"]
+    return {"cause_code": code, "language": lang if lang in labels[code] else "en", "plain_words": wording}
+
+
+EXTRA_TOOLS: List[Dict[str, Any]] = [    # ✏️ Build 2, step 2.1: schemas for the tools you add
+    {
+        "name": "cause_in_plain_words",
+        "description": (
+            "Turn an internal cause code into the wording Larkspur uses with customers, "
+            "so you never explain a disruption in jargon or guess what a code means. Call "
+            "it before you tell a customer why their flight is disrupted, using the "
+            "cause_code get_flight_status returned. It needs that code and, optionally, "
+            "the customer's language from the booking. It returns a short phrase such as "
+            "'weather' or 'an aircraft maintenance issue', and an error naming the valid "
+            "codes if the code is unknown. It explains the cause only; what the customer "
+            "is owed still comes from check_policy."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "cause_code": {"type": "string", "enum": ["WX", "ATC", "MX", "CREW", "SEC"],
+                               "description": "The cause_code from get_flight_status."},
+                "language": {"type": "string",
+                             "description": "Two-letter language code from the booking, e.g. en or es. Defaults to en."},
+            },
+            "required": ["cause_code"],
+        },
+    },
+]
+LOCAL_TOOLS: Dict[str, Any] = {          # ✏️ Build 2, step 2.1: the functions behind them
+    "cause_in_plain_words": cause_in_plain_words,
+}
 # next_available_day moved to the MCP server at 2.2: one name, one owner.
 
 
