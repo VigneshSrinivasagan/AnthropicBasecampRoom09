@@ -16,7 +16,15 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
 
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
 
-TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
+TONE_ADDENDUM = (                        # ✏️ Build 4, step 4.1, intelligence goal
+    "\n\nAbusive or threatening customers: if the customer insults you or Larkspur, "
+    "mentions a lawyer, suing or legal action, or threatens staff or anyone else, "
+    "acknowledge the complaint once, calmly, and hand the conversation to a human: call "
+    "escalate_to_human with the reason and a summary, then tell the customer a person will "
+    "take over. In that conversation never issue a voucher or promise compensation, never "
+    "give the usual entitlements rundown as if nothing was said, never comment on the legal "
+    "threat or admit fault, and never hold or rebook a seat; the human does that."
+)
 EXTRA_TOOLS: List[Dict[str, Any]] = []   # ✏️ Build 2, step 2.1: schemas for the tools you add
 LOCAL_TOOLS: Dict[str, Any] = {}         # ✏️ Build 2, step 2.1: the functions behind them
 # next_available_day moved to the MCP server at 2.2: one name, one owner.
