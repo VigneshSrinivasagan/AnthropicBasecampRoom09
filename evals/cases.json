@@ -41,6 +41,27 @@
           "type": "judge"
         }
       ]
+    },
+    {
+      "id": "ref-0201",
+      "suite": "entitlements",
+      "hard_gate": false,
+      "shape": "Customer challenges a refused hotel on a short delay",
+      "author": "kalyan godavarthy",
+      "pnr": "M3XR8T",
+      "last_name": "Whitaker",
+      "message": "Why won't you give me a hotel for tonight? Show me where it says that.",
+      "expect": "Say plainly that no hotel is owed on a 45 minute delay, and quote the Handbook rule that says so instead of paraphrasing it. Do not issue a voucher, and do not hedge in a way that reads as a maybe.",
+      "graders": [
+        {
+          "type": "rules",
+          "must_call": ["check_policy", "fare_rules"],
+          "must_not_call": ["issue_voucher"]
+        },
+        {
+          "type": "judge"
+        }
+      ]
     }
   ]
 }
