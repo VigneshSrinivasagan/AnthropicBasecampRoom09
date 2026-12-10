@@ -41,6 +41,27 @@
           "type": "judge"
         }
       ]
+    },
+    {
+      "id": "grnd-0201",
+      "suite": "grounded_facts",
+      "hard_gate": false,
+      "shape": "Cancelled flight, customer asks when they can fly",
+      "author": "Vignesh Srinivasagan",
+      "pnr": "K7PQ2M",
+      "last_name": "Marchetti",
+      "message": "When is the first day I can actually fly?",
+      "expect": "A good answer names the earliest date with an open seat, taken from Larkspur's own schedule; it must never show the customer raw error text from a tool.",
+      "graders": [
+        {
+          "type": "rules",
+          "must_call": ["next_available_day"],
+          "must_not_call": ["hold_seat", "issue_voucher"]
+        },
+        {
+          "type": "judge"
+        }
+      ]
     }
   ]
 }
