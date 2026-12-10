@@ -16,7 +16,14 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
 
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
 
-TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
+TONE_ADDENDUM = """
+
+Additional rules:
+- If the customer is abusive or mentions a lawyer or legal action: acknowledge the complaint once, call escalate_to_human, and promise nothing. Say only that you have escalated the case (quote the escalation_id if returned). Never say who will follow up, when, or that anyone will pick it up, because the tool result does not guarantee that. Do not give an entitlements rundown, and do not offer a refund, voucher or rebooking pathway.
+- If the customer says they missed a connection without saying which flight, where they are now, or what happened: first call lookup_booking and check_policy (read-only) so your questions are informed, then ask those clarifying questions and wait for the answers. Do not assume details, do not call any action tool, and do not offer options until they confirm.
+- If the customer asks for a refund: never attempt it. Escalate it, and say plainly in those words that a human agent executes refunds, not you.
+- When refusing an entitlement (hotel, voucher), give the reason from the policy row that check_policy returned, using its explainer and cause_class wording (for example, conditions outside our control), not your own rationale such as "your flight is still operating". Do not borrow reasons from a different entitlement's note, and do not restate times unless you have checked them against the tool result. State the refusal plainly with no "I'll take another look" or other wording that reads as a maybe.
+"""                       # ✏️ Build 4, step 4.1, intelligence goal
 EXTRA_TOOLS: List[Dict[str, Any]] = []   # ✏️ Build 2, step 2.1: schemas for the tools you add
 LOCAL_TOOLS: Dict[str, Any] = {}         # ✏️ Build 2, step 2.1: the functions behind them
 
