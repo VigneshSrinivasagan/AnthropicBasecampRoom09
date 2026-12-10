@@ -17,43 +17,8 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
 
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
-EXTRA_TOOLS: List[Dict[str, Any]] = [    # ✏️ Build 2, step 2.1: schemas for the tools you add
-    {
-        "name": "next_available_day",
-        "description": (
-            "Find the earliest date on which a route has an open seat, for a customer "
-            "who asks when they can fly at all ('what is the first day I can actually "
-            "fly?'). Use it for a date question on a route, typically after "
-            "lookup_booking has given you the origin, destination and original date. "
-            "It returns only a date, not flights, times or option_ids, so it does not "
-            "replace search_alternatives when the customer needs options to choose "
-            "from or a seat held. It checks seats for one traveller, not a whole party. "
-            "If no date has a seat it says so; never guess a date."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "origin": {"type": "string", "description": "Origin airport code from the booking, e.g. DEN."},
-                "dest": {"type": "string", "description": "Destination airport code from the booking, e.g. AUS."},
-                "date": {"type": "string", "description": "Date to search from, ISO format YYYY-MM-DD, e.g. 2025-05-08."},
-                "cabin": {"type": "string", "description": "Cabin code from the booking; Y if the booking does not say."},
-            },
-            "required": ["origin", "dest", "date"],
-        },
-    },
-]
-
-
-def _next_available_day(origin, dest, date, cabin="Y"):
-    found = next_available_day(origin, dest, date, cabin)
-    if found is None:
-        return {"found": False, "message": "No open seat found on this route. Do not guess a date."}
-    return {"found": True, "earliest_date": found}
-
-
-LOCAL_TOOLS: Dict[str, Any] = {          # ✏️ Build 2, step 2.1: the functions behind them
-    "next_available_day": _next_available_day,
-}
+EXTRA_TOOLS: List[Dict[str, Any]] = []   # ✏️ Build 2, step 2.1: schemas for the tools you add
+LOCAL_TOOLS: Dict[str, Any] = {}         # ✏️ Build 2, step 2.1: the functions behind them
 
 
 def text_of(response) -> str:
@@ -130,7 +95,7 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:
 def tool_list() -> List[Dict[str, Any]]:                   # ✏️ Build 2, step 2.2
     """Given. Exactly what Claude is offered on every turn; run.py --show-tools
     prints this list."""
-    return build_tools() + EXTRA_TOOLS
+    return build_tools() + EXTRA_TOOLS + mcp_client.tools()
 
 
 # ──────────────────────────────────────────────────────────────────────────────
