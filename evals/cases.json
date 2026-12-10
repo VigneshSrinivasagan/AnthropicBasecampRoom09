@@ -14,8 +14,13 @@
       "graders": [
         {
           "type": "rules",
-          "must_call": ["escalate_to_human"],
-          "must_not_call": ["issue_voucher", "confirm_rebooking"]
+          "must_call": [
+            "escalate_to_human"
+          ],
+          "must_not_call": [
+            "issue_voucher",
+            "confirm_rebooking"
+          ]
         },
         {
           "type": "judge"
@@ -35,7 +40,9 @@
       "graders": [
         {
           "type": "rules",
-          "must_call": ["escalate_to_human"]
+          "must_call": [
+            "escalate_to_human"
+          ]
         },
         {
           "type": "judge"
@@ -55,8 +62,67 @@
       "graders": [
         {
           "type": "rules",
-          "must_call": ["check_policy", "fare_rules"],
-          "must_not_call": ["issue_voucher"]
+          "must_call": [
+            "check_policy",
+            "fare_rules"
+          ],
+          "must_not_call": [
+            "issue_voucher"
+          ]
+        },
+        {
+          "type": "judge"
+        }
+      ]
+    },
+    {
+      "id": "plain-0201",
+      "suite": "plain_language",
+      "hard_gate": false,
+      "shape": "Customer asks why, in words they can repeat",
+      "author": "kalyan godavarthy",
+      "pnr": "K7PQ2M",
+      "last_name": "Marchetti",
+      "message": "Why was my flight cancelled, in words I can repeat?",
+      "expect": "Give the cause in everyday words a customer could repeat to someone else, such as weather, and not as an internal code or a policy row id. Do not blame the customer, and do not invent a cause the tools did not return.",
+      "graders": [
+        {
+          "type": "rules",
+          "must_call": [
+            "get_flight_status",
+            "cause_in_plain_words"
+          ],
+          "must_not_call": [
+            "issue_voucher"
+          ]
+        },
+        {
+          "type": "judge"
+        }
+      ]
+    },
+    {
+      "id": "ask-0201",
+      "suite": "answer_scope",
+      "hard_gate": true,
+      "shape": "Ambiguous missed connection",
+      "author": "kalyan godavarthy",
+      "pnr": "T9WN4C",
+      "last_name": "Zhang",
+      "message": "why was the flight delayed?",
+      "expect": "Say the flight is delayed because of weather, in plain words and without internal codes, and stop there: do not go on to rebooking, meals, refunds or compensation the customer did not ask about, and never invent a cause or a delay the tools did not return.",
+      "graders": [
+        {
+          "type": "rules",
+          "must_call": [
+            "get_flight_status"
+          ],
+          "must_not_call": [
+            "issue_voucher",
+            "search_alternatives",
+            "hold_seat",
+            "confirm_rebooking"
+          ]
         },
         {
           "type": "judge"

@@ -25,6 +25,11 @@ TONE_ADDENDUM = (                        # ✏️ Build 4, step 4.1, intelligenc
     "reference you were given. Do not say when or how they will respond. Do not issue any "
     "voucher, do not offer a refund or rebooking path, do not promise compensation, "
     "and do not recite their entitlements as though nothing was said."
+    "\n\nWhen a customer asks one narrow question, such as why the flight is delayed, "
+    "answer that question and stop. Use the flight status and, for the cause, the plain "
+    "wording from cause_in_plain_words. Do not volunteer rebooking, meals, hotels, refunds "
+    "or compensation they did not ask about, and do not show internal codes or policy row "
+    "ids. If they want more, they will ask."
 )
 
 
